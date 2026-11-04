@@ -58,15 +58,19 @@
 
   <p><strong>注意：实验过程中请勿切换应用、锁定屏幕或离开实验页面，否则当前阶段将中断并需重新开始。</strong></p>
 
-  <p class="muted">本实验不采集姓名。填写的基本信息和操作数据仅用于后续分析。</p>
+  <p class="muted">本次实验将记录姓名，以便确认实验参与情况。填写的基本信息和操作数据仅用于后续研究。</p>
       <div class="actions"><button id="toForm" class="primary" type="button">继续</button></div>
     </section>
 
     <section id="formScreen" class="screen card" hidden>
       <h2>个人信息</h2>
-      <p class="muted">请填写以下信息后继续。无需填写姓名。</p>
+      <p class="muted">请填写以下信息后继续。</p>
       <form id="infoForm">
         <div class="form-grid">
+          <div class="field">
+    <label for="name">姓名</label>
+    <input id="name" type="text" maxlength="30" placeholder="请输入真实姓名" required>
+</div>
           <div class="field"><label for="age">年龄（周岁）</label><input id="age" type="number" min="1" max="120" inputmode="numeric" required></div>
           <div class="field"><label for="gender">性别</label><select id="gender" required><option value="">请选择</option><option>男</option><option>女</option><option>其他</option><option>不愿透露</option></select></div>
           <div class="field"><label for="education">教育程度</label><select id="education" required><option value="">请选择</option><option>初中及以下</option><option>高中/中专</option><option>大专</option><option>本科</option><option>硕士</option><option>博士及以上</option><option>其他</option></select></div>
@@ -175,10 +179,15 @@ const prompts = {
     }
     function readInformation() {
   return {
-    age: Number($("age").value), gender: $("gender").value,
-    education: $("education").value, occupation: $("occupation").value,
-    fatigue: Number($("fatigue").value), mentalState: Number($("mentalState").value),
-    stress: Number($("stress").value), handedness: $("handedness").value,
+    name: $("name").value.trim(),
+    age: Number($("age").value),
+    gender: $("gender").value,
+    education: $("education").value,
+    occupation: $("occupation").value,
+    fatigue: Number($("fatigue").value),
+    mentalState: Number($("mentalState").value),
+    stress: Number($("stress").value),
+    handedness: $("handedness").value,
     mbti: $("mbti").value.trim()
   };
 }
