@@ -41,6 +41,78 @@
     .success { color: #15803d; }
     .error { color: #b91c1c; }
     @media (max-width: 540px) { .card { padding: 20px 17px; } .form-grid { grid-template-columns: 1fr; } #stage { height: min(68dvh, 600px); } }
+  .leaderboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+#scoreBox[hidden],
+.leaderboard-grid[hidden] {
+  display: none !important;
+}
+
+.rank-column {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.rank-heading {
+  padding: 12px 4px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 14px;
+  color: #172033;
+  background: #e7edf5;
+}
+
+.rank-list {
+  position: relative;
+  max-height: 330px;
+  overflow-y: auto;
+}
+
+.rank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 12px 6px;
+  border-bottom: 1px solid #e0e7f0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-row.me {
+  background: #2563eb;
+  color: white;
+  font-weight: bold;
+}
+
+.rank-number {
+  white-space: nowrap;
+}
+
+.rank-score {
+  white-space: nowrap;
+}
+
+.rank-status {
+  text-align: center;
+  font-size: 14px;
+  margin-top: 12px;
+}
+
+.rank-description {
+  font-size: 13px;
+  color: #62748b;
+  text-align: center;
+  margin-top: 12px;
+}
   </style>
 </head>
 <body>
@@ -129,8 +201,47 @@
       <p id="finishId" class="participant-id"></p>
       
         <div id="scoreBox" hidden>
-     <p><strong>Stage 1 目标选择均衡度：<span id="stage1Score">—</span> 分</strong></p>
-  <p><strong>Stage 2 目标选择均衡度：<span id="stage2Score">—</span> 分</strong></p>
+
+  <h2>实验成绩与排名</h2>
+
+  <p id="rankStatus" class="rank-status">
+    正在计算排名……
+  </p>
+
+  <div id="leaderboardGrid"
+       class="leaderboard-grid" hidden>
+
+    <div class="rank-column">
+      <div class="rank-heading">工况1</div>
+      <div id="rankStage1" class="rank-list"></div>
+    </div>
+
+    <div class="rank-column">
+      <div class="rank-heading">工况2</div>
+      <div id="rankStage2" class="rank-list"></div>
+    </div>
+
+    <div class="rank-column">
+      <div class="rank-heading">分数提升</div>
+      <div id="rankImprovement" class="rank-list"></div>
+    </div>
+
+  </div>
+
+  <p class="rank-description">
+    蓝色为您的排名。分数越高，目标选择序列的随机性评分越高。
+    分数提升为工况2与工况1的分数之差。
+  </p>
+
+  <div class="actions">
+    <button id="retryLeaderboard"
+            class="secondary"
+            type="button"
+            hidden>
+      重新获取排名
+    </button>
+  </div>
+
 </div>
       
       <div class="actions"><button id="retryUpload" class="secondary" type="button" hidden>重新上传</button></div>
@@ -311,31 +422,138 @@ const prompts = {
       beatTimer = setInterval(playBeat, 500);
       timer = setInterval(updateTime, 100);
     }
-    function calculateRandomnessScore(clicks) {
-  if (!clicks || clicks.length === 0) return 0;
+   function renderRanking(elementId, records, isImprovement = false) {
+  const container = $(elementId);
 
-  const counts = [0, 0, 0, 0, 0];
+  container.replaceChildren();
 
-  clicks.forEach(click => {
-    const target = Number(click.target);
-    if (target >= 1 && target <= 5) {
-      counts[target - 1]++;
+  let myRow = null;
+
+  records.forEach(item => {
+    const row = document.createElement("div");
+
+    row.className = "rank-row";
+
+    if (item.isMe) {
+      row.classList.add("me");
+      myRow = row;
     }
+
+    const rank = document.createElement("span");
+    rank.className = "rank-number";
+
+    rank.textContent = item.isMe
+      ? `${item.rank}（我）`
+      : `${item.rank}`;
+
+    const score = document.createElement("span");
+    score.className = "rank-score";
+
+    const value = Number(item.score);
+
+    score.textContent =
+      (isImprovement && value > 0 ? "+" : "") +
+      value.toFixed(2);
+
+    row.append(rank, score);
+
+    container.appendChild(row);
   });
 
-  const total = clicks.length;
-  let H = 0;
+  if (myRow) {
+    requestAnimationFrame(() => {
+      container.scrollTop =
+        myRow.offsetTop -
+        container.clientHeight / 2 +
+        myRow.clientHeight / 2;
+    });
+  }
+}
 
-  counts.forEach(count => {
-    if (count > 0) {
-      const P = count / total;
-      H -= P * Math.log2(P);
+
+async function loadLeaderboard() {
+  $("scoreBox").hidden = false;
+  $("leaderboardGrid").hidden = true;
+  $("retryLeaderboard").hidden = true;
+
+  $("rankStatus").textContent =
+    "正在计算您的成绩和排名……";
+
+  const apiURL =
+    "https://randomness-d1gn1cyiya07ceb23-1504802266.ap-shanghai.app.tcloudbase.com/getLeaderboard";
+
+  const controller = new AbortController();
+
+  const timeoutId = setTimeout(
+    () => controller.abort(), 30000
+  );
+
+  try {
+    const response = await fetch(
+      apiURL +
+      "?participantId=" +
+      encodeURIComponent(data.participantId),
+      {
+        method: "GET",
+        cache: "no-store",
+        signal: controller.signal
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || result.success !== true) {
+      throw new Error(
+        result.error || "排名读取失败"
+      );
     }
-  });
 
-  const R = H / Math.log2(5);
+    if (
+      !Array.isArray(result.stage1) ||
+      !Array.isArray(result.stage2) ||
+      !Array.isArray(result.improvement)
+    ) {
+      throw new Error("排名数据格式错误");
+    }
 
-  return Math.round(R * 100);
+    if (
+      !result.stage1.some(item => item.isMe) ||
+      !result.stage2.some(item => item.isMe) ||
+      !result.improvement.some(item => item.isMe)
+    ) {
+      $("rankStatus").textContent =
+        "实验数据已保存，但本次记录暂无法参与排名。";
+
+      $("retryLeaderboard").hidden = false;
+      return;
+    }
+
+    $("rankStatus").textContent =
+      `当前共 ${result.total} 人参与排名`;
+
+    $("leaderboardGrid").hidden = false;
+
+    renderRanking("rankStage1", result.stage1);
+
+    renderRanking("rankStage2", result.stage2);
+
+    renderRanking(
+      "rankImprovement",
+      result.improvement,
+      true
+    );
+
+  } catch (error) {
+    console.error("排名获取失败：", error);
+
+    $("rankStatus").textContent =
+      "实验数据已保存，但暂时无法获取排名。";
+
+    $("retryLeaderboard").hidden = false;
+
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
     function endStage() {
       if (!running || ending) return;
@@ -355,14 +573,7 @@ const prompts = {
         clicks
       };
       data[`stage${stageNumber}`] = result;
-      const score = calculateRandomnessScore(clicks);
-
-if (stageNumber === 1) {
-  $("stage1Score").textContent = score;
-} else {
-  $("stage2Score").textContent = score;
-  $("scoreBox").hidden = false;
-}
+      
       if (stageNumber === 1) show("rest");
       else { show("finish"); uploadData(); }
     }
@@ -409,9 +620,14 @@ async function uploadData() {
       throw new Error(result.error || result.message || `HTTP ${response.status}`);
     }
 
-    $("finishTitle").textContent = "实验完成";
-    $("finishMessage").className = "success";
-    $("finishMessage").textContent = "数据已上传，感谢参与。您现在可以退出页面。";
+   $("finishTitle").textContent = "实验完成";
+
+$("finishMessage").className = "success";
+
+$("finishMessage").textContent =
+  "数据已上传，感谢您的参与。下方为您的实验成绩与排名。";
+
+loadLeaderboard();
   } catch (error) {
     console.error("上传失败：", error);
 
@@ -462,6 +678,12 @@ async function uploadData() {
 });
     
     $("retryUpload").addEventListener("click", uploadData);
+    
+    $("retryLeaderboard").addEventListener(
+  "click",
+  loadLeaderboard
+);
+    
     window.addEventListener("resize", () => { if (running) placeTargets(); });
     document.addEventListener("visibilitychange", () => {
   if (document.hidden && running) {
