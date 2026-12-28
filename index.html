@@ -130,7 +130,7 @@
 
   <p><strong>注意：实验过程中请勿切换应用、锁定屏幕或离开实验页面，否则当前阶段将中断并需重新开始。</strong></p>
 
-  <p class="muted">本次实验将记录姓名，以便确认实验参与情况。填写的基本信息和操作数据仅用于后续研究。</p>
+  <p class="muted">本实验不要求填写姓名，填写的基本信息和操作数据仅用于后续研究。系统将自动生成实验编号。</p>
       <div class="actions"><button id="toForm" class="primary" type="button">继续</button></div>
     </section>
 
@@ -139,14 +139,32 @@
       <p class="muted">请填写以下信息后继续。</p>
       <form id="infoForm">
         <div class="form-grid">
-          <div class="field">
-    <label for="name">姓名</label>
-    <input id="name" type="text" maxlength="30" placeholder="请输入真实姓名" required>
-</div>
+          
           <div class="field"><label for="age">年龄（周岁）</label><input id="age" type="number" min="1" max="120" inputmode="numeric" required></div>
-          <div class="field"><label for="gender">性别</label><select id="gender" required><option value="">请选择</option><option>男</option><option>女</option><option>其他</option><option>不愿透露</option></select></div>
+          <div class="field">
+  <label for="gender">性别</label>
+  <select id="gender" required>
+    <option value="">请选择</option>
+    <option value="男">男性</option>
+    <option value="女">女性</option>
+  </select>
+</div>
           <div class="field"><label for="education">教育程度</label><select id="education" required><option value="">请选择</option><option>初中及以下</option><option>高中/中专</option><option>大专</option><option>本科</option><option>硕士</option><option>博士及以上</option><option>其他</option></select></div>
-          <div class="field"><label for="occupation">职业/身份</label><select id="occupation" required><option value="">请选择</option><option>学生</option><option>在职</option><option>自由职业</option><option>待业</option><option>退休</option><option>其他</option></select></div>
+          <div class="field">
+  <label for="occupation">职业/身份</label>
+  <select id="occupation" required>
+    <option value="">请选择</option>
+    <option value="学生">学生</option>
+    <option value="行政与管理类">行政与管理类（行政人员、管理人员等）</option>
+    <option value="专业技术类">专业技术类（教师、工程师、医护人员等）</option>
+    <option value="商业与服务类">商业与服务类（销售、客服、餐饮等）</option>
+    <option value="生产与操作类">生产与操作类（工人、司机、维修人员等）</option>
+    <option value="农林牧渔类">农林牧渔类</option>
+    <option value="退休人员">退休人员</option>
+    <option value="暂无职业">暂无职业（待业、全职家庭照料等）</option>
+    <option value="其他">其他</option>
+  </select>
+</div>
           <div class="field"><label for="fatigue">当前疲劳程度</label><select id="fatigue" required><option value="">请选择</option><option value="1">1 — 完全不疲劳</option><option value="2">2 — 较轻</option><option value="3">3 — 一般</option><option value="4">4 — 较重</option><option value="5">5 — 非常疲劳</option></select></div>
           <div class="field"><label for="mentalState">当前精神状态</label><select id="mentalState" required><option value="">请选择</option><option value="1">1 — 很差</option><option value="2">2 — 较差</option><option value="3">3 — 一般</option><option value="4">4 — 较好</option><option value="5">5 — 很好</option></select></div>
           <div class="field"><label for="stress">当前压力水平</label><select id="stress" required><option value="">请选择</option><option value="1">1 — 几乎没有</option><option value="2">2 — 较低</option><option value="3">3 — 一般</option><option value="4">4 — 较高</option><option value="5">5 — 非常高</option></select></div>
@@ -290,7 +308,6 @@ const prompts = {
     }
     function readInformation() {
   return {
-    name: $("name").value.trim(),
     age: Number($("age").value),
     gender: $("gender").value,
     education: $("education").value,
